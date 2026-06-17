@@ -3,9 +3,15 @@ from typing import Optional
 from agents.state import OrchestratorState
 from checkpoints.sqlite_store import SQLiteStore
 from config.settings import load_runtime_config
+from config.models import ModelFactory
 import uuid
 import json
 import os
+from dotenv import load_dotenv
+
+
+ORCHESTRATOR_ROOT = os.path.dirname(os.path.abspath(__file__))
+load_dotenv(os.path.join(ORCHESTRATOR_ROOT, ".env"))
 
 app = typer.Typer(help="LangGraph Multi-Model Coding Orchestrator CLI")
 
@@ -26,8 +32,7 @@ def run_task(
     """
     run_id = f"run-{uuid.uuid4().hex[:8]}"
     repo_abs = os.path.abspath(product_repo_path)
-    orchestrator_root = os.path.dirname(os.path.abspath(__file__))
-    runtime = load_runtime_config(orchestrator_root)
+    runtime = load_runtime_config(ORCHESTRATOR_ROOT)
     configured_models = runtime.get("models", {})
     configured_policy = runtime.get("policy", {})
     
@@ -122,6 +127,64 @@ def inspect_run(
         raise typer.Exit(1)
         
     typer.echo(json.dumps(state, indent=2))
+
+
+@app.command()
+def diagnose_providers(
+    dry_run: bool = typer.Option(True, help="Only report provider availability without invoking models"),
+):
+    """
+    Check which providers are available in the current environment and optionally invoke each one.
+    """
+    provider_env = {
+        "openai": bool(os.getenv("OPENAI_API_KEY")),
+        "claude": bool(os.getenv("ANTHROPIC_API_KEY")),
+        "gemini": bool(os.getenv("GOOGLE_API_KEY")),
+        "openrouter": bool(os.getenv("OPENROUTER_API_KEY")),
+        "deepseek": bool(os.getenv("DEEPSEEK_API_KEY")),
+    }
+
+    typer.echo(json.dumps({"provider_env": provider_env}, indent=2))
+
+    if dry_run:
+        return
+
+    factory = ModelFactory(overrides={
+        "planner": "openai",
+        "coder": "claude",
+        "reviewer": "gemini",
+        "verifier": "openrouter",
+    })
+
+    probes = {
+        "openai": factory._build_model("openai"),
+        "claude": factory._build_model("claude"),
+        "gemini": factory._build_model("gemini"),
+        "openrouter": factory._build_model("openrouter"),
+    }
+
+    results = {}
+    for provider_name, model in probes.items():
+        if model is None:
+            results[provider_name] = {"available": False, "response": None}
+            continue
+
+        try:
+            response = model.invoke([
+                {"role": "system", "content": "Reply with exactly: OK"},
+                {"role": "user", "content": "ping"},
+            ])
+            results[provider_name] = {
+                "available": True,
+                "response_preview": str(getattr(response, "content", response))[:80],
+            }
+        except Exception as exc:
+            results[provider_name] = {
+                "available": True,
+                "error": str(exc),
+            }
+
+    typer.echo(json.dumps({"probe_results": results}, indent=2))
 
 
 if __name__ == "__main__":
