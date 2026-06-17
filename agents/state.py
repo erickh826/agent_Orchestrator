@@ -29,6 +29,7 @@ class OrchestratorState(TypedDict):
     attempts: NotRequired[Dict[str, int]] # coder/reviewer/verifier attempts
     max_retries: NotRequired[int]
     validation_command: NotRequired[str]
+    context_bundle: NotRequired[Dict[str, str]] # path -> file content loaded by planner
     tool_logs: NotRequired[List[Dict[str, Any]]] # cmd, cwd, exit_code, stdout, stderr summary
     changed_files: NotRequired[List[str]]
     evidence: NotRequired[List[str]]
