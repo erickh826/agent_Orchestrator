@@ -1,0 +1,6 @@
+{
+  "planner": "claude",
+  "coder": "claude",
+  "reviewer": "gemini",
+  "verifier": "openai"
+}

@@ -1,0 +1,4 @@
+{
+  "max_retries": 2,
+  "validation_command": "npm run typecheck:server"
+}

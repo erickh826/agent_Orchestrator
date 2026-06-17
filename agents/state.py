@@ -14,6 +14,7 @@ class OrchestratorState(TypedDict):
     stage: str # planning/coding/reviewing/verifying/done/failed/blocked
     product_repo_path: str
     orchestrator_version: str
+    mode: NotRequired[str] # implement/review/verify/full
     
     # Task Context
     objective: NotRequired[str]
@@ -26,6 +27,8 @@ class OrchestratorState(TypedDict):
     # Execution Context
     selected_models: NotRequired[Dict[str, str]] # planner/coder/reviewer/verifier
     attempts: NotRequired[Dict[str, int]] # coder/reviewer/verifier attempts
+    max_retries: NotRequired[int]
+    validation_command: NotRequired[str]
     tool_logs: NotRequired[List[Dict[str, Any]]] # cmd, cwd, exit_code, stdout, stderr summary
     changed_files: NotRequired[List[str]]
     evidence: NotRequired[List[str]]
@@ -33,6 +36,7 @@ class OrchestratorState(TypedDict):
     # Outputs
     implementation_result_path: NotRequired[str]
     review_result_path: NotRequired[str]
+    review_recommendation: NotRequired[str] # approve/revise/block
     validation_result_path: NotRequired[str]
     final_verdict: NotRequired[str] # pass/fail/blocked
     next_step: NotRequired[str]
