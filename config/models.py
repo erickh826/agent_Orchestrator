@@ -123,6 +123,13 @@ class ModelFactory:
                 ]
             )
             content = getattr(result, "content", "")
+            # Gemini returns a list of blocks; extract text fields only
+            if isinstance(content, list):
+                parts = [
+                    block.get("text", "") if isinstance(block, dict) else str(block)
+                    for block in content
+                ]
+                return "\n".join(p for p in parts if p)
             return content if isinstance(content, str) else str(content)
         except Exception as exc:
             return f"[Mock-{role}] Model invocation failed: {exc}"
